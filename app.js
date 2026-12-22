@@ -132,6 +132,9 @@ const stripHopHeaders = (headers) => {
     return out;
 };
 
+// Proxy gắn header này khi chặn, để biết trang chính bị chặn (vd. redirect vào nội bộ).
+const BLOCKED_HEADER = { 'x-screenshot-blocked': '1' };
+
 const proxyServer = http.createServer(async (req, res) => {
     // HTTP thường: Chrome gửi URL đầy đủ, ví dụ "GET http://site/path"
     let target;
@@ -146,14 +149,14 @@ const proxyServer = http.createServer(async (req, res) => {
         return;
     }
     if (!isAllowedPort(target.port || 80)) {
-        res.writeHead(403).end();
+        res.writeHead(403, BLOCKED_HEADER).end();
         return;
     }
     let addr;
     try {
         addr = await resolveSafe(target.hostname);
     } catch {
-        res.writeHead(403).end();
+        res.writeHead(403, BLOCKED_HEADER).end();
         return;
     }
     const upstream = http.request({
@@ -359,7 +362,8 @@ async function takeScreenshot({ url, width, height, quality }) {
             action.catch(() => {});
         });
         try {
-            await page.goto(url.href, { waitUntil: 'load', timeout: CONFIG.navTimeoutMs });
+            const response = await page.goto(url.href, { waitUntil: 'load', timeout: CONFIG.navTimeoutMs });
+            if (response && response.headers()['x-screenshot-blocked']) throw new BlockedError(url.hostname);
         } catch (err) {
             // Trang tải mãi không xong: vẫn chụp phần đã hiển thị.
             if (err.name !== 'TimeoutError' || page.url() === 'about:blank') throw err;
@@ -462,6 +466,7 @@ app.get('/screenshot', async (req, res) => {
         console.log(`FAIL ${input.url.hostname} ${Date.now() - started}ms ${err.message.split('\n')[0]}`);
         if (!res.headersSent && !res.destroyed) {
             if (err instanceof JobTimeoutError) res.status(504).send('timeout');
+            else if (err instanceof BlockedError) res.status(403).send('url not allowed');
             else res.status(502).send('could not load url');
         }
     } finally {
