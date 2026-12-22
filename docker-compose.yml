@@ -2,16 +2,20 @@ services:
   screenshot:
     build: .
     image: screenshot-service
+    container_name: screenshot-service
     restart: unless-stopped
     ports:
-      - "8080:3000"
+      # Mặc định chỉ nghe trong máy (dùng với Cloudflare Tunnel / reverse proxy).
+      # Muốn mở thẳng ra ngoài: đặt BIND_ADDR=0.0.0.0 trong .env
+      - "${BIND_ADDR:-127.0.0.1}:${HOST_PORT:-8080}:3000"
     environment:
-      # Đặt khoá để chỉ người có khoá mới gọi được (khuyến nghị nếu mở ra Internet)
-      API_KEY: ""
-      MAX_CONCURRENT: "2"
-      MAX_QUEUE: "10"
+      # Khoá truy cập (khuyến nghị khi mở ra Internet)
+      API_KEY: ${API_KEY:-}
+      MAX_CONCURRENT: ${MAX_CONCURRENT:-2}
+      MAX_QUEUE: ${MAX_QUEUE:-10}
+      ALLOWED_PORTS: ${ALLOWED_PORTS:-80,443}
       # Thêm IP public của chính server để trang web không gọi ngược vào server
-      EXTRA_BLOCKED_CIDRS: ""
+      EXTRA_BLOCKED_CIDRS: ${EXTRA_BLOCKED_CIDRS:-}
     # Giới hạn tài nguyên: lỗi thì chỉ container bị tắt, máy vẫn sống
     mem_limit: 1200m
     memswap_limit: 1800m

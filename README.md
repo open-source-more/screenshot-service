@@ -49,6 +49,7 @@ Response: `image/webp`.
 | `JOB_TIMEOUT_MS` | 35000 | Hard limit per screenshot; Chrome is restarted if exceeded |
 | `BROWSER_RESTART_AFTER` | 100 | Restart Chrome after N screenshots to free memory |
 | `EXTRA_BLOCKED_CIDRS` | (empty) | Extra blocked ranges, e.g. the server's own public IP `1.2.3.4/32` |
+| `ALLOWED_PORTS` | 80,443 | Ports Chrome may connect to (`*` = any). Keeps admin ports that trust this server's IP unreachable |
 | `ALLOW_PRIVATE_NETWORKS` | (empty) | Set `1` to allow internal addresses (only for trusted, private use) |
 
 ## Usage

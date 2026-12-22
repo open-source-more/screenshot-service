@@ -40,6 +40,10 @@ const CONFIG = {
     maxHeight: int('MAX_HEIGHT', 3000),
     allowPrivate: process.env.ALLOW_PRIVATE_NETWORKS === '1',
     extraBlocked: process.env.EXTRA_BLOCKED_CIDRS || '',
+    // Cổng được phép kết nối. Mặc định chỉ 80/443 (cổng công khai) để không thể
+    // dùng IP của server đi vào các cổng quản trị được tường lửa nơi khác cho phép.
+    // "*" = mọi cổng.
+    allowedPorts: (process.env.ALLOWED_PORTS || '80,443').trim(),
 };
 
 // Loại tài nguyên không cần cho ảnh chụp -> bỏ để đỡ RAM/băng thông.
@@ -72,6 +76,11 @@ for (const raw of CONFIG.extraBlocked.split(',').map((s) => s.trim()).filter(Boo
     if (prefix === undefined) blockList.addAddress(ip, type);
     else blockList.addSubnet(ip, Number(prefix), type);
 }
+
+const ALLOWED_PORTS = CONFIG.allowedPorts === '*'
+    ? null
+    : new Set(CONFIG.allowedPorts.split(',').map((s) => Number(s.trim())).filter(Boolean));
+const isAllowedPort = (port) => !ALLOWED_PORTS || ALLOWED_PORTS.has(Number(port));
 
 function isBlockedIp(ip) {
     if (ip.includes('%')) return true; // IPv6 có zone id -> link-local
@@ -136,6 +145,10 @@ const proxyServer = http.createServer(async (req, res) => {
         res.writeHead(400).end();
         return;
     }
+    if (!isAllowedPort(target.port || 80)) {
+        res.writeHead(403).end();
+        return;
+    }
     let addr;
     try {
         addr = await resolveSafe(target.hostname);
@@ -167,6 +180,10 @@ proxyServer.on('connect', async (req, clientSocket, head) => {
     const port = m ? Number(m[2]) : 0;
     if (!m || port < 1 || port > 65535) {
         clientSocket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+        return;
+    }
+    if (!isAllowedPort(port)) {
+        clientSocket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
         return;
     }
     let addr;
@@ -398,6 +415,9 @@ function parseInput(query) {
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return { error: 'url invalid' };
     if (url.username || url.password) return { error: 'url invalid' };
+    if (!isAllowedPort(url.port || (url.protocol === 'https:' ? 443 : 80))) {
+        return { error: 'port not allowed' };
+    }
     return {
         url,
         width: clampInt(query.width, 800, 100, CONFIG.maxWidth),
