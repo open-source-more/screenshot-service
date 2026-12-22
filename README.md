@@ -49,6 +49,8 @@ Response: `image/webp`.
 | `JOB_TIMEOUT_MS` | 35000 | Hard limit per screenshot; Chrome is restarted if exceeded |
 | `BROWSER_RESTART_AFTER` | 100 | Restart Chrome after N screenshots to free memory |
 | `EXTRA_BLOCKED_CIDRS` | (empty) | Extra blocked ranges, e.g. the server's own public IP `1.2.3.4/32` |
+| `ALLOWED_CLIENT_IPS` | (empty) | Only these client IPs/CIDRs may call the API, e.g. `113.161.88.249,103.150.124.206` (empty = anyone) |
+| `TRUST_CF_CONNECTING_IP` | 1 | Read the real client IP from `CF-Connecting-IP` (Cloudflare Tunnel). Set `0` if the port is exposed directly to the Internet |
 | `ALLOWED_PORTS` | 80,443 | Ports Chrome may connect to (`*` = any). Keeps admin ports that trust this server's IP unreachable |
 | `ALLOW_PRIVATE_NETWORKS` | (empty) | Set `1` to allow internal addresses (only for trusted, private use) |
 

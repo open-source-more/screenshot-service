@@ -14,6 +14,9 @@ services:
       MAX_CONCURRENT: ${MAX_CONCURRENT:-2}
       MAX_QUEUE: ${MAX_QUEUE:-10}
       ALLOWED_PORTS: ${ALLOWED_PORTS:-80,443}
+      # Chỉ các IP này được gọi API (qua Cloudflare Tunnel lấy IP thật từ CF-Connecting-IP)
+      ALLOWED_CLIENT_IPS: ${ALLOWED_CLIENT_IPS:-}
+      TRUST_CF_CONNECTING_IP: ${TRUST_CF_CONNECTING_IP:-1}
       # Thêm IP public của chính server để trang web không gọi ngược vào server
       EXTRA_BLOCKED_CIDRS: ${EXTRA_BLOCKED_CIDRS:-}
     # Giới hạn tài nguyên: lỗi thì chỉ container bị tắt, máy vẫn sống

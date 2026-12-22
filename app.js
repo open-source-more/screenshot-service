@@ -44,6 +44,11 @@ const CONFIG = {
     // dùng IP của server đi vào các cổng quản trị được tường lửa nơi khác cho phép.
     // "*" = mọi cổng.
     allowedPorts: (process.env.ALLOWED_PORTS || '80,443').trim(),
+    // Chỉ các IP/dải này được gọi API (trống = ai cũng gọi được).
+    allowedClients: process.env.ALLOWED_CLIENT_IPS || '',
+    // Lấy IP thật từ header CF-Connecting-IP (Cloudflare Tunnel). Chỉ an toàn khi
+    // cổng dịch vụ KHÔNG mở thẳng ra Internet (mặc định compose chỉ nghe 127.0.0.1).
+    trustCfHeader: process.env.TRUST_CF_CONNECTING_IP !== '0',
 };
 
 // Loại tài nguyên không cần cho ảnh chụp -> bỏ để đỡ RAM/băng thông.
@@ -87,6 +92,29 @@ function isBlockedIp(ip) {
     const type = net.isIPv4(ip) ? 'ipv4' : net.isIPv6(ip) ? 'ipv6' : null;
     if (!type) return true;
     return blockList.check(ip, type);
+}
+
+// Danh sách IP được phép gọi API
+const clientAllowList = new net.BlockList();
+const clientAllowEntries = CONFIG.allowedClients.split(',').map((x) => x.trim()).filter(Boolean);
+for (const raw of clientAllowEntries) {
+    const [ip, prefix] = raw.split('/');
+    const type = net.isIPv4(ip) ? 'ipv4' : net.isIPv6(ip) ? 'ipv6' : null;
+    if (!type) throw new Error(`ALLOWED_CLIENT_IPS không hợp lệ: ${raw}`);
+    if (prefix === undefined) clientAllowList.addAddress(ip, type);
+    else clientAllowList.addSubnet(ip, Number(prefix), type);
+}
+
+function clientIp(req) {
+    const cf = CONFIG.trustCfHeader ? req.get('cf-connecting-ip') : '';
+    const ip = (cf || req.socket.remoteAddress || '').trim();
+    return ip.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/, '');
+}
+
+function isClientAllowed(ip) {
+    if (!clientAllowEntries.length) return true;
+    const type = net.isIPv4(ip) ? 'ipv4' : net.isIPv6(ip) ? 'ipv6' : null;
+    return Boolean(type) && clientAllowList.check(ip, type);
 }
 
 class BlockedError extends Error {}
@@ -437,6 +465,11 @@ app.disable('etag');
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 app.get('/screenshot', async (req, res) => {
+    const ip = clientIp(req);
+    if (!isClientAllowed(ip)) {
+        console.log(`DENY client ${ip}`);
+        return res.status(403).send('forbidden');
+    }
     if (!checkApiKey(req)) return res.status(401).send('unauthorized');
 
     const input = parseInput(req.query);
