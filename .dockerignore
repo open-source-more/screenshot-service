@@ -2,3 +2,5 @@
 .vagrant
 .env
 node_modules
+*.md
+docker-compose.yml

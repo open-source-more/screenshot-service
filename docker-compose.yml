@@ -1,0 +1,27 @@
+services:
+  screenshot:
+    build: .
+    image: screenshot-service
+    restart: unless-stopped
+    ports:
+      - "8080:3000"
+    environment:
+      # Đặt khoá để chỉ người có khoá mới gọi được (khuyến nghị nếu mở ra Internet)
+      API_KEY: ""
+      MAX_CONCURRENT: "2"
+      MAX_QUEUE: "10"
+      # Thêm IP public của chính server để trang web không gọi ngược vào server
+      EXTRA_BLOCKED_CIDRS: ""
+    # Giới hạn tài nguyên: lỗi thì chỉ container bị tắt, máy vẫn sống
+    mem_limit: 1200m
+    memswap_limit: 1800m
+    pids_limit: 512
+    shm_size: 256m
+    # Siết quyền container
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

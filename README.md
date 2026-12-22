@@ -1,10 +1,10 @@
 # Introduction
-Screenshot service is a simple tool written in node js, uses puppeteer api to help take screenshots, sharp to compress image size after capture, tool can run on docker
-
+Screenshot service is a simple tool written in Node.js. It uses Puppeteer
+(chrome-headless-shell) to capture websites and runs on Docker.
+It is tuned for small servers (~2GB RAM) and blocks requests to internal networks (SSRF).
 
 ## Authors
 - [@khuongdevcui](https://www.facebook.com/KhuongLaptop)
-
 
 ## API Reference
 
@@ -14,19 +14,54 @@ Screenshot service is a simple tool written in node js, uses puppeteer api to he
 GET /screenshot
 ```
 
-| Parameter | Type     | Description                |
-| :-------- | :------- | :------------------------- |
-| `url` | `string` | **Required**. url website URL of the website you want to capture|
-| `width` | `integer` |width of the photo after taking it **Default 800**|
-| `height` | `integer` |height of the photo after taking it **Default 1000**|
+| Parameter | Type      | Description |
+| :-------- | :-------- | :---------- |
+| `url`     | `string`  | **Required**. http/https URL of the website you want to capture |
+| `width`   | `integer` | Viewport width, **default 800**, max `MAX_WIDTH` (1920) |
+| `height`  | `integer` | Viewport height, **default 1000**, max `MAX_HEIGHT` (3000) |
+| `quality` | `integer` | WebP quality 10–100, **default 80** |
+| `key`     | `string`  | API key (or header `X-API-Key`) — only when `API_KEY` is set |
 
+Response: `image/webp`.
+
+| Status | Meaning |
+| :----- | :------ |
+| 200 | Image |
+| 400 | Missing / invalid url |
+| 401 | Wrong API key |
+| 403 | URL points to an internal / blocked address |
+| 502 | Page could not be loaded |
+| 503 | Server busy (queue full or waited too long) — retry later |
+| 504 | Page took too long |
+
+`GET /health` → `{"ok":true}`
+
+## Configuration (environment variables)
+
+| Name | Default | Description |
+| :--- | :------ | :---------- |
+| `PORT` | 3000 | Listen port |
+| `API_KEY` | (empty) | If set, every request must send this key |
+| `MAX_CONCURRENT` | 2 | Screenshots running at the same time |
+| `MAX_QUEUE` | 10 | Requests allowed to wait; more → 503 |
+| `QUEUE_TIMEOUT_MS` | 30000 | Max wait in queue |
+| `NAV_TIMEOUT_MS` | 20000 | Max page load time (after that, capture what is shown) |
+| `JOB_TIMEOUT_MS` | 35000 | Hard limit per screenshot; Chrome is restarted if exceeded |
+| `BROWSER_RESTART_AFTER` | 100 | Restart Chrome after N screenshots to free memory |
+| `EXTRA_BLOCKED_CIDRS` | (empty) | Extra blocked ranges, e.g. the server's own public IP `1.2.3.4/32` |
+| `ALLOW_PRIVATE_NETWORKS` | (empty) | Set `1` to allow internal addresses (only for trusted, private use) |
 
 ## Usage
 
-```docker
+```bash
+docker compose up -d --build
+# or
 docker build -t screenshot_service .
+docker run -d --init -p 8080:3000 --memory=1200m --shm-size=256m \
+  --read-only --tmpfs /tmp:size=256m --cap-drop=ALL \
+  --security-opt no-new-privileges:true screenshot_service
 ```
-```docker
-docker run -dp 8080:80 screenshot_service
-```
-After Run localhost:8080
+
+Then open `http://localhost:8080/screenshot?url=https://example.com`.
+
+Rebuild the image regularly (`docker compose build --pull`) to get Chrome security updates.
