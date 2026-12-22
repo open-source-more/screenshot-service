@@ -36,7 +36,8 @@ const CONFIG = {
     navTimeoutMs: int('NAV_TIMEOUT_MS', 20000),
     jobTimeoutMs: int('JOB_TIMEOUT_MS', 35000),
     restartAfter: Math.max(1, int('BROWSER_RESTART_AFTER', 100)),
-    maxWidth: int('MAX_WIDTH', 1920),
+    // 2560: newzen-api chụp thumbnail template ở 2133x1200
+    maxWidth: int('MAX_WIDTH', 2560),
     maxHeight: int('MAX_HEIGHT', 3000),
     allowPrivate: process.env.ALLOW_PRIVATE_NETWORKS === '1',
     extraBlocked: process.env.EXTRA_BLOCKED_CIDRS || '',

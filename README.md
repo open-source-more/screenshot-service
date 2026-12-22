@@ -17,7 +17,7 @@ GET /screenshot
 | Parameter | Type      | Description |
 | :-------- | :-------- | :---------- |
 | `url`     | `string`  | **Required**. http/https URL of the website you want to capture |
-| `width`   | `integer` | Viewport width, **default 800**, max `MAX_WIDTH` (1920) |
+| `width`   | `integer` | Viewport width, **default 800**, max `MAX_WIDTH` (2560) |
 | `height`  | `integer` | Viewport height, **default 1000**, max `MAX_HEIGHT` (3000) |
 | `quality` | `integer` | WebP quality 10–100, **default 80** |
 | `key`     | `string`  | API key (or header `X-API-Key`) — only when `API_KEY` is set |
@@ -42,6 +42,7 @@ Response: `image/webp`.
 | :--- | :------ | :---------- |
 | `PORT` | 3000 | Listen port |
 | `API_KEY` | (empty) | If set, every request must send this key |
+| `MAX_WIDTH` / `MAX_HEIGHT` | 2560 / 3000 | Largest viewport allowed (bigger values are clamped) |
 | `MAX_CONCURRENT` | 2 | Screenshots running at the same time |
 | `MAX_QUEUE` | 10 | Requests allowed to wait; more → 503 |
 | `QUEUE_TIMEOUT_MS` | 30000 | Max wait in queue |

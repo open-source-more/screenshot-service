@@ -14,6 +14,9 @@ services:
       MAX_CONCURRENT: ${MAX_CONCURRENT:-2}
       MAX_QUEUE: ${MAX_QUEUE:-10}
       ALLOWED_PORTS: ${ALLOWED_PORTS:-80,443}
+      # Kích thước ảnh tối đa (newzen-api chụp thumbnail template 2133x1200)
+      MAX_WIDTH: ${MAX_WIDTH:-2560}
+      MAX_HEIGHT: ${MAX_HEIGHT:-3000}
       # Chỉ các IP này được gọi API (qua Cloudflare Tunnel lấy IP thật từ CF-Connecting-IP)
       ALLOWED_CLIENT_IPS: ${ALLOWED_CLIENT_IPS:-}
       TRUST_CF_CONNECTING_IP: ${TRUST_CF_CONNECTING_IP:-1}
